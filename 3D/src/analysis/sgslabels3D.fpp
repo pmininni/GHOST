@@ -1,12 +1,12 @@
 !=================================================================
       PROGRAM MAIN3D
 !=================================================================
-! SGSNT: computes the complete SGS_i terms to
+! sgslabels3D.fpp: computes the complete SGS_i terms to
 ! serve as labels in training. This app must be 
 ! built with the truncated grid size desired.
 
 ! It first reads the SGSi* terms from the 
-! SGSN2NT app. Then it computes the <N>(<u>,<u>)
+! sgstraining3D.fpp app. Then it computes the <N>(<u>,<u>)
 ! and <N>(<u>,<th>) components of the SGS terms,
 ! subtracts the SGS* terms and outputs the 
 ! complete SGS terms at the tuncated resultion.
@@ -1672,23 +1672,23 @@
 
           ! Momentum components:
           CALL sgs  %sgsv(vx,vy,vz,C1,C2,C3,1, C4)
+          CALL sgs  %dealias(C4, kmax) ! dealias before full SGS
           SGS1 = C4 - SGS1
           SGS1 = SGS1 * rmp ! normalize
-          CALL bouss_dealias(SGS1, kmax)
           CALL fftp3d_complex_to_real(plancrt,SGS1,R1)
           CALL io_write(1,odir,trim("SGS1_T"),ext,planiot,R1)
 
           CALL sgs  %sgsv(vx,vy,vz,C1,C2,C3,2, C4)
+          CALL sgs  %dealias(C4, kmax) ! dealias before full SGS
           SGS2 = C4 - SGS2
           SGS2 = SGS2 * rmp ! normalize
-          CALL bouss_dealias(SGS2, kmax)
           CALL fftp3d_complex_to_real(plancrt,SGS2,R2)
           CALL io_write(1,odir,trim("SGS2_T"),ext,planiot,R2)
 
           CALL sgs  %sgsv(vx,vy,vz,C1,C2,C3,3, C4)
+          CALL sgs  %dealias(C4, kmax) ! dealias before full SGS
           SGS3 = C4 - SGS3
           SGS3 = SGS3 * rmp ! normalize
-          CALL bouss_dealias(SGS3, kmax)
           CALL fftp3d_complex_to_real(plancrt,SGS3,R3)
           CALL io_write(1,odir,trim("SGS3_T"),ext,planiot,R3)
 
@@ -1711,9 +1711,9 @@
 
         ! Energy component:
           CALL sgs  %sgsth(vx,vy,vz,th,C1,C4)
+          CALL sgs  %dealias(C4, kmax) ! dealias before full SGS
           SGSth = C4 - SGSth
           SGSth = SGSth * rmp ! normalize
-          CALL bouss_dealias(SGSth, kmax)
           CALL fftp3d_complex_to_real(plancrt,SGSth,R1)
           CALL io_write(1,odir,"SGSth_T",ext,planiot,R1)
 
