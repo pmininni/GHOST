@@ -76,8 +76,8 @@
       TYPE(IOPLAN)  :: planio, planiot
       TYPE(FFTPLAN) :: plancrt
 
-      CHARACTER(len=8)   :: suff
-      CHARACTER(len=100) :: odir,idir
+      CHARACTER(len=256)  :: suff
+      CHARACTER(len=1024) :: odir,idir
       CHARACTER(len=256) :: fname, fout, msg
       CHARACTER(len=1024):: fnlist
 
@@ -101,7 +101,7 @@
       nyt    = 0
       nzt    = 0
 !
-! Reads from the external file 'trunc.txt' the 
+! Reads from the external file 'trunc.inp' the 
 ! parameters that will be used to compute the transfer
 !     idir   : directory for unformatted input (field components)
 !     odir   : directory for unformatted output (truncated data)
@@ -113,7 +113,7 @@
 !     nzt    : truncated linear size in z direction
 
       IF (myrank.eq.0) THEN
-         OPEN(1,file='trunc.txt',status='unknown')
+         OPEN(1,file='trunc.inp',status='unknown')
          READ(1,NML=regrid)
          CLOSE(1)
       ENDIF
