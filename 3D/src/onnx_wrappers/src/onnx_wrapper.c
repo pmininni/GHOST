@@ -72,7 +72,7 @@ void run_onnx_cnn(
 //    const char* output_node_names[] = {"output"}; // Change to your model's output layer name
 
     const char* input_node_names[] = {"onnx::Reshape_0"};   // Change to your model's input layer name
-    const char* output_node_names[] = {"257"}; // Change to your model's output layer name
+    const char* output_node_names[] = {"249"}; // Change to your model's output layer name
 
     // 2. Run Inference
     OrtValue* output_tensor = NULL;
