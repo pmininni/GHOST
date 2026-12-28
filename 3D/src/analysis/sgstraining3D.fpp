@@ -1,7 +1,7 @@
 !=================================================================
       PROGRAM MAIN3D
 !=================================================================
-! SGSN2NT: computes a variety of quantities from 
+! sgslabels3D.fpp: computes a variety of quantities from 
 ! GHOST DNS data that are truncated to a smaller 
 ! grid to be used for training data. This should
 ! be build with size of the DNS simulation data.
@@ -11,7 +11,7 @@
 ! The complete SGS terms are computed from
 !   SGS_i = <N>(<u>,<u>) - <N(u,u)>,
 ! and the first summand of this expression
-! is computed in a second app, SGSNT, that
+! is computed in a second app, sgslabels3D.fpp, that
 ! reads the SGSi* data on the truncated grid,
 ! and does the subtraction.
 !
@@ -1678,6 +1678,7 @@
                 (real(nx,kind=GP)*real(ny,kind=GP)*real(nz,kind=GP))
           ! Momentum components:
           CALL sgs  %sgsv(vx,vy,vz,C1,C2,C3,1, C4) ! N(u,u)_1
+          CALL sgs  %dealias(C4,kmax) ! dealias before truncating
           CALL trunc(C4, n, nt, trtraits%ktrunc, 1, C1, CT1) 
           CALL fftp3d_complex_to_real(plancrt,CT1,RT1)
           IF ( commtrunc .NE. MPI_COMM_NULL ) THEN
@@ -1685,6 +1686,7 @@
           ENDIF
 
           CALL sgs  %sgsv(vx,vy,vz,C1,C2,C3,2, C4) ! N(u,u)_2
+          CALL sgs  %dealias(C4,kmax) ! dealias before truncating
           CALL trunc(C4, n, nt, trtraits%ktrunc, 1, C1, CT1) 
           CALL fftp3d_complex_to_real(plancrt,CT1,RT1)
           IF ( commtrunc .NE. MPI_COMM_NULL ) THEN
@@ -1692,6 +1694,7 @@
           ENDIF
 
           CALL sgs  %sgsv(vx,vy,vz,C1,C2,C3,3, C4) ! N(u,u)_3
+          CALL sgs  %dealias(C4,kmax) ! dealias before truncating
           CALL trunc(C4, n, nt, trtraits%ktrunc, 1, C1, CT1) 
           CALL fftp3d_complex_to_real(plancrt,CT1,RT1)
           IF ( commtrunc .NE. MPI_COMM_NULL ) THEN
@@ -1700,6 +1703,7 @@
 
 !         if ( mytrank.eq.0 ) write(*,*) ' calling sgsth...'
           CALL sgs  %sgsth(vx,vy,vz,th,C1,C4) ! N(u,th)
+          CALL sgs  %dealias(C4,kmax) ! dealias before truncating
           CALL trunc(C4, n, nt, trtraits%ktrunc, 1, C1, CT1) 
           CALL fftp3d_complex_to_real(plancrt,CT1,RT1)
           IF ( commtrunc .NE. MPI_COMM_NULL ) THEN
