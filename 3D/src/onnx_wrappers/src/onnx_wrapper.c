@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <onnxruntime_c_api.h>
 
 static const OrtApi* g_ort = NULL;
@@ -72,7 +73,13 @@ void run_onnx_cnn(
 //    const char* output_node_names[] = {"output"}; // Change to your model's output layer name
 
     const char* input_node_names[] = {"onnx::Reshape_0"};   // Change to your model's input layer name
-    const char* output_node_names[] = {"257"}; // Change to your model's output layer name
+//  const char* output_node_names[] = {"257"}; // Change to your model's output layer name
+    size_t output_count = 0;
+    char** output_node_names = get_output_names(g_ort, session, &output_count);
+    if (output_name != NULL) {
+      printf("First output layer name: %s\n", output_name);
+      free(output_name);
+    }
 
     // 2. Run Inference
     OrtValue* output_tensor = NULL;
@@ -96,6 +103,7 @@ void run_onnx_cnn(
     // Cleanup
     g_ort->ReleaseValue(output_tensor);
     g_ort->ReleaseValue(input_tensor);
+    free_output_names(output_node_names, output_count);
 }
 
 void close_onnx_cnn()
@@ -106,3 +114,93 @@ void close_onnx_cnn()
     g_ort->ReleaseEnv(env);
 }
 
+
+/**
+ * Retrieves all output layer names for a given ONNX Runtime session.
+ *
+ * @param api       Pointer to the OrtApi struct (from OrtGetApiBase()->GetApi(...))
+ * @param session   Pointer to the active OrtSession
+ * @param out_count Output parameter that will hold the number of output layers
+ * @return          Dynamically allocated array of null-terminated strings (char**), 
+ *                  or NULL on failure. Caller must free this using free_output_names().
+ */
+char** get_output_names(const OrtApi* api, OrtSession* session, size_t* out_count) {
+    if (!api || !session || !out_count) {
+        return NULL;
+    }
+
+    OrtAllocator* allocator = NULL;
+    OrtStatus* status = api->GetAllocatorWithDefaultOptions(&allocator);
+    if (status != NULL) {
+        fprintf(stderr, "Error getting default allocator: %s\n", api->GetErrorMessage(status));
+        api->ReleaseStatus(status);
+        return NULL;
+    }
+
+    // Get the total number of outputs
+    size_t num_outputs = 0;
+    status = api->SessionGetOutputCount(session, &num_outputs);
+    if (status != NULL) {
+        fprintf(stderr, "Error getting output count: %s\n", api->GetErrorMessage(status));
+        api->ReleaseStatus(status);
+        return NULL;
+    }
+
+    *out_count = num_outputs;
+    if (num_outputs == 0) {
+        return NULL;
+    }
+
+    // Allocate the array to hold the output name strings
+    char** output_names = (char**)calloc(num_outputs, sizeof(char*));
+    if (!output_names) {
+        fprintf(stderr, "Memory allocation failed for output_names array.\n");
+        return NULL;
+    }
+
+    for (size_t i = 0; i < num_outputs; i++) {
+        char* ort_name = NULL;
+        status = api->SessionGetOutputName(session, i, allocator, &ort_name);
+        if (status != NULL) {
+            fprintf(stderr, "Error getting output name at index %zu: %s\n", i, api->GetErrorMessage(status));
+            api->ReleaseStatus(status);
+            
+            // Clean up any previously allocated strings on failure
+            for (size_t j = 0; j < i; j++) {
+                free(output_names[j]);
+            }
+            free(output_names);
+            *out_count = 0;
+            return NULL;
+        }
+
+        // Copy the string into standard heap memory (use _strdup on Windows)
+        output_names[i] = strdup(ort_name);
+        
+        // Free the memory allocated by ONNX Runtime
+        allocator->Free(allocator, ort_name);
+
+        if (!output_names[i]) {
+            fprintf(stderr, "Memory allocation failed duplicating string at index %zu.\n", i);
+            for (size_t j = 0; j < i; j++) {
+                free(output_names[j]);
+            }
+            free(output_names);
+            *out_count = 0;
+            return NULL;
+        }
+    }
+
+    return output_names;
+}
+
+/**
+ * Helper function to free the array returned by get_output_names.
+ */
+void free_output_names(char** names, size_t count) {
+    if (!names) return;
+    for (size_t i = 0; i < count; i++) {
+        free(names[i]);
+    }
+    free(names);
+}
